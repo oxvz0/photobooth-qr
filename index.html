@@ -217,6 +217,21 @@
                 </div>
               </div>
 
+              <div>
+                <label for="turnApiInput" class="block text-xs font-medium text-zinc-300 mb-1">
+                  Relay Beda Jaringan — URL API TURN Metered.ca <span class="text-zinc-500 font-normal">(Opsional, gratis 20GB/bln)</span>
+                </label>
+                <div class="flex gap-2">
+                  <input id="turnApiInput" type="url"
+                    class="w-full rounded-xl bg-zinc-900 border border-zinc-700 px-3 py-2 text-xs text-zinc-200 placeholder-zinc-500 focus:outline-none focus:border-emerald-500 transition"
+                    placeholder="https://namaapp.metered.live/api/v1/turn/credentials?apiKey=..." />
+                  <button id="saveTurnBtn" class="px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-medium text-zinc-200 border border-zinc-700 shrink-0 transition">
+                    Simpan
+                  </button>
+                </div>
+                <p class="text-[11px] text-zinc-500 mt-1">Isi hanya jika memakai beda jaringan (Wi-Fi &harr; Data Seluler) dan layar hitam. Daftar gratis di <span class="text-zinc-400">metered.ca/tools/openrelay</span>.</p>
+              </div>
+
               <!-- Frame Selection right in Lobby too -->
               <div>
                 <p class="text-xs font-medium text-zinc-300 mb-2">Pilih Tema Frame Favorit</p>
@@ -274,6 +289,18 @@
   <div id="boothView" class="hidden fixed inset-0 bg-black flex flex-col overflow-hidden select-none">
     <div id="videoStage" class="relative flex-1 flex items-center justify-center bg-black overflow-hidden">
       <video id="boothVideo" autoplay playsinline muted class="w-full h-full object-contain transition-transform duration-300"></video>
+
+      <!-- Waiting / Cross-Network Video Overlay -->
+      <div id="videoWaitingOverlay" class="hidden absolute inset-0 z-15 bg-zinc-950/90 flex flex-col items-center justify-center p-6 text-center gap-3">
+        <div id="videoWaitingSpinner" class="w-10 h-10 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin"></div>
+        <p id="videoWaitingTitle" class="text-base font-bold text-white">Menunggu gambar kamera...</p>
+        <p id="videoWaitingDesc" class="text-xs text-zinc-400 max-w-sm leading-relaxed">
+          Koneksi tersambung, sedang membuka jalur video dari HP.
+        </p>
+        <div id="videoWaitingActions" class="hidden flex flex-wrap items-center justify-center gap-2 mt-2">
+          <button id="retryVideoBtn" class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 text-xs font-bold transition">Kembali ke QR</button>
+        </div>
+      </div>
 
       <!-- Strip Progress HUD -->
       <div id="stripProgressHud" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-20 glass px-4 py-2 rounded-full flex items-center gap-2.5">
@@ -607,6 +634,9 @@
         activePhotoId: '',
         lastResultUrl: '',
         dlPhotoParam: '',
+        turnApiUrl: safeGet('pb_turn_api_url', ''),
+        iceServers: null,
+        videoWaitTimer: null,
         peerRetries: 0
       };
 
@@ -624,11 +654,26 @@
         capture: { icon: 'sparkles', tabletLabel: 'Flash: Potret', phoneLabel: 'Potret', activeClass: 'text-emerald-400', btnBg: 'border-emerald-400/60 bg-emerald-500/20' }
       };
 
-      const ICE_SERVERS = [
+      const DEFAULT_ICE_SERVERS = [
         { urls: 'stun:stun.l.google.com:19302' },
         { urls: 'stun:stun1.l.google.com:19302' },
-        { urls: 'stun:stun2.l.google.com:19302' }
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' }
       ];
+
+      async function loadIceServers(customUrl) {
+        const url = (customUrl || state.turnApiUrl || '').trim();
+        if (!url) return DEFAULT_ICE_SERVERS;
+        try {
+          const res = await fetch(url);
+          if (!res.ok) return DEFAULT_ICE_SERVERS;
+          const data = await res.json();
+          if (Array.isArray(data) && data.length > 0) {
+            return [...DEFAULT_ICE_SERVERS, ...data];
+          }
+        } catch { /* fallback silently to STUN */ }
+        return DEFAULT_ICE_SERVERS;
+      }
 
       const el = (id) => document.getElementById(id);
 
@@ -846,7 +891,11 @@
       function getCameraShareUrl() {
         const base = getBaseUrl();
         const sep = base.includes('?') ? '&' : '?';
-        return `${base}${sep}mode=camera&room=${encodeURIComponent(state.roomId)}`;
+        let u = `${base}${sep}mode=camera&room=${encodeURIComponent(state.roomId)}`;
+        if (state.turnApiUrl) {
+          u += `&turn=${encodeURIComponent(state.turnApiUrl)}`;
+        }
+        return u;
       }
 
       function getDownloadShareUrl(photoId) {
@@ -935,14 +984,17 @@
         }
       }
 
-      function createPeerInstance(id) {
+      function createPeerInstance(id, iceList) {
         return new window.Peer(id, {
           host: '0.peerjs.com',
           port: 443,
           path: '/',
           secure: true,
           debug: 0,
-          config: { iceServers: ICE_SERVERS }
+          config: {
+            iceServers: iceList || state.iceServers || DEFAULT_ICE_SERVERS,
+            iceCandidatePoolSize: 4
+          }
         });
       }
 
@@ -962,7 +1014,7 @@
         sendNext();
       }
 
-      function initTabletHost(keepRoomId = false) {
+      async function initTabletHost(keepRoomId = false) {
         destroyPeer();
         if (!keepRoomId || !state.roomId) {
           state.roomId = generateRoomId();
@@ -977,7 +1029,8 @@
         }
 
         try {
-          const peer = createPeerInstance(state.roomId);
+          state.iceServers = await loadIceServers(state.turnApiUrl);
+          const peer = createPeerInstance(state.roomId, state.iceServers);
           state.peer = peer;
 
           peer.on('open', () => {
@@ -1058,10 +1111,24 @@
       }
 
       // View Switching
+      function showVideoWaiting(show, isError = false, title = '', desc = '') {
+        const ov = el('videoWaitingOverlay');
+        if (!show) {
+          ov.classList.add('hidden');
+          return;
+        }
+        ov.classList.remove('hidden');
+        el('videoWaitingSpinner').classList.toggle('hidden', isError);
+        el('videoWaitingActions').classList.toggle('hidden', !isError);
+        if (title) el('videoWaitingTitle').textContent = title;
+        if (desc) el('videoWaitingDesc').textContent = desc;
+      }
+
       function enterBoothView(stream, label) {
         const video = el('boothVideo');
+        video.muted = true;
+        video.setAttribute('playsinline', '');
         video.srcObject = stream;
-        video.play().catch(() => {});
         el('boothSourceLabel').textContent = label;
         el('tabletLobbyView').classList.add('hidden');
         el('phoneView').classList.add('hidden');
@@ -1071,9 +1138,63 @@
         updateFlashUI();
         renderFramePickers();
         refreshIcons();
+
+        clearTimeout(state.videoWaitTimer);
+        if (!state.usingLocalFallback) {
+          showVideoWaiting(true, false, 'Menunggu gambar kamera...', 'Koneksi tersambung, sedang membuka jalur video dari HP.');
+        } else {
+          showVideoWaiting(false);
+        }
+
+        const markReady = () => {
+          if (video.videoWidth > 0) {
+            clearTimeout(state.videoWaitTimer);
+            showVideoWaiting(false);
+          }
+        };
+        video.onloadedmetadata = () => {
+          video.play().catch(() => {});
+          markReady();
+        };
+        video.onplaying = markReady;
+        video.onresize = markReady;
+        video.play().catch(() => {});
+
+        // Monitor WebRTC ICE state for cross-network NAT blocks
+        if (state.activeCall && state.activeCall.peerConnection && !state.usingLocalFallback) {
+          const pc = state.activeCall.peerConnection;
+          pc.addEventListener('iceconnectionstatechange', () => {
+            if (pc.iceConnectionState === 'connected' || pc.iceConnectionState === 'completed') {
+              video.play().catch(() => {});
+            } else if (pc.iceConnectionState === 'failed') {
+              clearTimeout(state.videoWaitTimer);
+              showVideoWaiting(
+                true,
+                true,
+                'Video terblokir jaringan berbeda',
+                'Kamera terhubung, tetapi operator seluler/Wi-Fi memblokir jalur video langsung (layar hitam). Sambungkan keduanya ke Wi-Fi/hotspot yang sama, atau isi URL API TURN gratis (metered.ca) di pengaturan lobby.'
+              );
+            }
+          });
+        }
+
+        if (!state.usingLocalFallback) {
+          state.videoWaitTimer = setTimeout(() => {
+            if (video.videoWidth === 0) {
+              showVideoWaiting(
+                true,
+                true,
+                'Belum ada gambar yang masuk',
+                'Jika HP dan tablet memakai jaringan berbeda (Wi-Fi ↔ Data Seluler), sambungkan ke Wi-Fi/hotspot yang sama agar video langsung tampil, atau gunakan API TURN gratis (metered.ca) di pengaturan.'
+              );
+            }
+          }, 9000);
+        }
       }
 
       function exitBoothToLobby() {
+        clearTimeout(state.videoWaitTimer);
+        showVideoWaiting(false);
         applyTorch(false);
         stopLocalStream();
         state.usingLocalFallback = false;
@@ -1521,8 +1642,8 @@
           return await navigator.mediaDevices.getUserMedia({
             video: {
               facingMode: { ideal: facingMode },
-              width: { ideal: 1920 },
-              height: { ideal: 1080 }
+              width: { ideal: 1280 },
+              height: { ideal: 720 }
             },
             audio: false
           });
@@ -1581,7 +1702,8 @@
           el('phoneLiveDot').className = 'w-2 h-2 rounded-full bg-amber-400';
 
           destroyPeer();
-          const peer = createPeerInstance(undefined);
+          state.iceServers = await loadIceServers(state.turnApiUrl);
+          const peer = createPeerInstance(undefined, state.iceServers);
           state.peer = peer;
 
           peer.on('open', () => {
@@ -1711,6 +1833,16 @@
       function bindEvents() {
         el('eventTitleInput').value = state.eventTitle;
         el('baseUrlInput').value = state.customBaseUrl;
+        el('turnApiInput').value = state.turnApiUrl;
+
+        el('saveTurnBtn').addEventListener('click', () => {
+          state.turnApiUrl = el('turnApiInput').value.trim();
+          safeSet('pb_turn_api_url', state.turnApiUrl);
+          initTabletHost(true);
+          showToast(state.turnApiUrl ? 'TURN Relay disimpan! QR diperbarui.' : 'TURN Relay dihapus (mode STUN).');
+        });
+
+        el('retryVideoBtn').addEventListener('click', exitBoothToLobby);
 
         el('eventTitleInput').addEventListener('input', (e) => {
           state.eventTitle = e.target.value;
@@ -1883,6 +2015,8 @@
         const mode = params.get('mode');
         const room = params.get('room');
         const photo = params.get('photo');
+        const turn = params.get('turn');
+        if (turn) state.turnApiUrl = turn;
 
         if (mode === 'camera') {
           openPhoneMode(room ? room.toUpperCase() : '');
