@@ -858,48 +858,43 @@
       // FIXED: Keeps ONLY a single razor-sharp <canvas> inside container so nothing duplicates or overflows!
       function drawCleanQR(containerEl, text, size) {
         containerEl.innerHTML = '';
-        if (window.QRCode) {
-          try {
-            new window.QRCode(containerEl, {
-              text: text,
-              width: size,
-              height: size,
-              colorDark: '#000000',
-              colorLight: '#ffffff',
-              correctLevel: window.QRCode.CorrectLevel.L
-            });
-            const img = containerEl.querySelector('img');
-            const canvas = containerEl.querySelector('canvas');
-            if (canvas) {
-              if (img) img.remove();
-              canvas.style.display = 'block';
-              canvas.style.width = '100%';
-              canvas.style.height = '100%';
-              canvas.style.maxWidth = '100%';
-              canvas.style.maxHeight = '100%';
-              return;
-            } else if (img) {
-              img.style.display = 'block';
-              img.style.width = '100%';
-              img.style.height = '100%';
-              return;
-            }
-          } catch {
-            containerEl.innerHTML = '';
-          }
-        }
-        // Fallback: generate QR image directly (zero JS library dependency)
+        const encoded = encodeURIComponent(text);
+
+        // Primary: Crisp server-generated PNG <img> (immune to Brave canvas fingerprinting & qrcodejs quirks)
         const qrImg = document.createElement('img');
         qrImg.alt = 'QR Code';
-        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&ecc=L&margin=0&data=${encodeURIComponent(text)}`;
-        qrImg.style.display = 'block';
-        qrImg.style.width = '100%';
-        qrImg.style.height = '100%';
-        qrImg.style.objectFit = 'contain';
-        qrImg.style.imageRendering = 'pixelated';
+        qrImg.width = size;
+        qrImg.height = size;
+        qrImg.decoding = 'async';
+        qrImg.referrerPolicy = 'no-referrer';
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=320x320&ecc=M&margin=2&color=000000&bgcolor=FFFFFF&data=${encoded}`;
+        qrImg.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;border-radius:8px;';
+
         qrImg.onerror = () => {
-          containerEl.innerHTML = '<div class="text-xs text-zinc-700 p-4 font-medium text-center">QR tidak dapat dimuat.<br/>Gunakan tombol salin link di bawah.</div>';
+          // Fallback: local qrcodejs library if api.qrserver.com is unreachable
+          containerEl.innerHTML = '';
+          if (window.QRCode) {
+            try {
+              const temp = document.createElement('div');
+              new window.QRCode(temp, {
+                text: text,
+                width: size,
+                height: size,
+                colorDark: '#000000',
+                colorLight: '#ffffff',
+                correctLevel: window.QRCode.CorrectLevel.M
+              });
+              const canvas = temp.querySelector('canvas');
+              if (canvas) {
+                canvas.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;image-rendering:pixelated;';
+                containerEl.appendChild(canvas);
+                return;
+              }
+            } catch { /* fall through */ }
+          }
+          containerEl.innerHTML = '<div style="font-size:12px;color:#3f3f46;padding:12px;text-align:center;font-weight:600;">QR gagal dimuat.<br/>Gunakan tombol salin link.</div>';
         };
+
         containerEl.appendChild(qrImg);
       }
 
@@ -1895,7 +1890,6 @@
           openDownloadView(room.toUpperCase(), photo);
         } else {
           initTabletHost(false);
-          window.addEventListener('load', () => { renderLobbyQR(); });
         }
       }
 
