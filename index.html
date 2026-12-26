@@ -21,10 +21,10 @@
       overflow-x: hidden;
     }
     .glass {
-      background: rgba(24, 24, 27, 0.72);
+      background: rgba(24, 24, 27, 0.78);
       backdrop-filter: blur(14px);
       -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      border: 1px solid rgba(255, 255, 255, 0.11);
     }
     .glass-light {
       background: rgba(255, 255, 255, 0.08);
@@ -33,7 +33,7 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
     }
     @keyframes flashAnim {
-      0% { opacity: 0.95; }
+      0% { opacity: 0.96; }
       100% { opacity: 0; }
     }
     .flash-active {
@@ -55,16 +55,32 @@
     .live-dot {
       animation: pulseRing 2s infinite;
     }
-    #qrContainer img, #qrContainer canvas {
-      display: block !important;
-      margin: 0 auto;
-      border-radius: 0.5rem;
+    /* Crisp, properly centered QR rendering without duplicate hidden elements */
+    .qr-box {
+      background: #ffffff;
+      padding: 18px;
+      border-radius: 22px;
+      box-shadow: 0 18px 45px rgba(0, 0, 0, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
     }
-    .filter-none { filter: none; }
-    .filter-warm { filter: sepia(0.22) saturate(1.22) contrast(1.04) brightness(1.03); }
-    .filter-bw { filter: grayscale(1) contrast(1.15); }
-    .filter-vintage { filter: sepia(0.45) contrast(0.95) brightness(0.98) saturate(0.85); }
-    .filter-vivid { filter: saturate(1.38) contrast(1.08); }
+    .qr-box canvas,
+    .qr-box img {
+      display: block !important;
+      width: 100% !important;
+      height: 100% !important;
+      max-width: 100%;
+      max-height: 100%;
+      object-fit: contain;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      margin: 0 auto;
+    }
+    .qr-box canvas + img {
+      display: block !important;
+    }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
@@ -72,15 +88,15 @@
 <body class="min-h-screen flex flex-col">
 
   <!-- Toast Notification -->
-  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[100] pointer-events-none opacity-0 transition-all duration-300 translate-y-[-10px]">
-    <div id="toastInner" class="glass px-4 py-2.5 rounded-full text-sm font-medium text-white shadow-2xl flex items-center gap-2 whitespace-nowrap">
+  <div id="toast" class="fixed top-4 left-1/2 -translate-x-1/2 z-[120] pointer-events-none opacity-0 transition-all duration-300 translate-y-[-10px]">
+    <div class="glass px-4 py-2.5 rounded-full text-sm font-medium text-white shadow-2xl flex items-center gap-2 whitespace-nowrap">
       <i data-lucide="info" class="w-4 h-4 text-emerald-400"></i>
       <span id="toastText">Notifikasi</span>
     </div>
   </div>
 
   <!-- Flash Overlay -->
-  <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-[90]"></div>
+  <div id="flashOverlay" class="fixed inset-0 bg-white pointer-events-none opacity-0 z-[110]"></div>
 
   <!-- ========================================================= -->
   <!-- VIEW 1: ANDROID TABLET — HUB / QR LOBBY                   -->
@@ -113,32 +129,34 @@
     <!-- Main Lobby Card -->
     <main class="flex-1 flex items-center justify-center py-6">
       <div class="w-full grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-        <!-- Left: QR Card -->
-        <section class="lg:col-span-5 glass rounded-3xl p-6 flex flex-col items-center justify-between text-center shadow-2xl">
+        <!-- Left: Upgraded Crisp QR Scan Card -->
+        <section class="lg:col-span-5 glass rounded-3xl p-6 sm:p-7 flex flex-col items-center justify-between text-center shadow-2xl border border-emerald-500/20">
           <div class="w-full">
             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[11px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-3">
-              <i data-lucide="qr-code" class="w-3.5 h-3.5"></i>
-              Langkah 1 &bull; Scan dengan iPhone 15
+              <i data-lucide="scan-line" class="w-3.5 h-3.5"></i>
+              Scan dengan iPhone 15
             </span>
-            <h2 class="text-lg font-semibold text-white">Hubungkan Kamera</h2>
-            <p class="text-xs text-zinc-400 mt-1">Arahkan kamera iPhone 15 ke kode QR di bawah ini.</p>
+            <h2 class="text-xl font-bold text-white">Hubungkan Kamera</h2>
+            <p class="text-xs text-zinc-400 mt-1">Buka aplikasi Kamera iPhone 15 lalu arahkan ke QR di bawah ini.</p>
           </div>
 
-          <div class="my-5 bg-white p-4 rounded-2xl shadow-xl relative">
-            <div id="qrContainer" class="w-[200px] h-[200px] sm:w-[220px] sm:h-[220px] flex items-center justify-center"></div>
+          <div class="my-5 p-1.5 rounded-[26px] bg-gradient-to-br from-emerald-400/60 via-teal-400/20 to-white/10 shadow-2xl shadow-emerald-950/50">
+            <div class="qr-box w-[228px] h-[228px] sm:w-[256px] sm:h-[256px]">
+              <div id="qrContainer" class="w-full h-full flex items-center justify-center"></div>
+            </div>
           </div>
 
           <div class="w-full space-y-3">
-            <div class="flex items-center justify-between gap-2 bg-zinc-900/90 border border-zinc-800 rounded-xl px-3.5 py-2.5">
+            <div class="flex items-center justify-between gap-2 bg-zinc-900/95 border border-zinc-800 rounded-2xl px-4 py-3">
               <div class="text-left min-w-0">
-                <p class="text-[10px] uppercase tracking-wider text-zinc-500 font-semibold">Kode Ruang</p>
-                <p id="roomCodeDisplay" class="text-sm font-mono font-bold text-emerald-400 tracking-wider truncate">------</p>
+                <p class="text-[10px] uppercase tracking-widest text-zinc-500 font-semibold">Kode Ruang</p>
+                <p id="roomCodeDisplay" class="text-base font-mono font-extrabold text-emerald-400 tracking-[0.16em] truncate">------</p>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
-                <button id="copyLinkBtn" title="Salin Tautan" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+                <button id="copyLinkBtn" title="Salin Tautan" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
                   <i data-lucide="copy" class="w-4 h-4"></i>
                 </button>
-                <button id="newRoomBtn" title="Buat Kode Baru" class="p-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
+                <button id="newRoomBtn" title="Buat Kode Baru" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition">
                   <i data-lucide="refresh-cw" class="w-4 h-4"></i>
                 </button>
               </div>
@@ -148,7 +166,7 @@
               <div class="flex items-start gap-2">
                 <i data-lucide="alert-triangle" class="w-4 h-4 text-amber-400 shrink-0 mt-0.5"></i>
                 <div>
-                  <strong class="text-amber-300">Perlu Hosting HTTPS:</strong> Agar iPhone 15 bisa membuka kamera dari hasil scan QR, unggah file ini ke <strong>GitHub Pages / Netlify</strong> (gratis), lalu buka alamat HTTPS tersebut di tablet Android.
+                  <strong class="text-amber-300">Perlu Hosting HTTPS:</strong> Agar iPhone 15 bisa membuka kamera dari hasil scan QR, unggah file ini ke <strong>GitHub Pages / Netlify</strong>, lalu buka alamat HTTPS tersebut di tablet Android.
                 </div>
               </div>
             </div>
@@ -187,27 +205,27 @@
                 </div>
               </div>
 
-              <div class="grid grid-cols-3 gap-3 pt-1">
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
                 <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3.5">
                   <i data-lucide="smartphone" class="w-5 h-5 text-emerald-400 mb-2"></i>
-                  <p class="text-xs font-semibold text-white">1. Scan di iPhone</p>
-                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Otomatis buka mode kamera belakang.</p>
+                  <p class="text-xs font-semibold text-white">1. Scan &amp; Hubungkan</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Otomatis buka mode kamera belakang iPhone 15.</p>
                 </div>
                 <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3.5">
-                  <i data-lucide="tablet" class="w-5 h-5 text-sky-400 mb-2"></i>
-                  <p class="text-xs font-semibold text-white">2. Live di Tablet</p>
-                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Delay rendah via WebRTC Peer-to-Peer.</p>
+                  <i data-lucide="zap" class="w-5 h-5 text-amber-400 mb-2"></i>
+                  <p class="text-xs font-semibold text-white">2. Flash LED Pintar</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Pilih Mati, Terus Menyala, atau Hidup Saat Potret.</p>
                 </div>
                 <div class="bg-zinc-900/70 border border-zinc-800 rounded-2xl p-3.5">
-                  <i data-lucide="camera" class="w-5 h-5 text-fuchsia-400 mb-2"></i>
-                  <p class="text-xs font-semibold text-white">3. Jepret &amp; Simpan</p>
-                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Mode 1 foto atau strip 3/4 berbingkai.</p>
+                  <i data-lucide="qr-code" class="w-5 h-5 text-sky-400 mb-2"></i>
+                  <p class="text-xs font-semibold text-white">3. QR Unduh Instan</p>
+                  <p class="text-[11px] text-zinc-400 mt-0.5 leading-snug">Tamu tinggal scan QR di hasil foto untuk menyimpan PNG.</p>
                 </div>
               </div>
             </div>
 
             <div class="mt-6 pt-5 border-t border-zinc-800/80 flex flex-wrap items-center justify-between gap-3">
-              <div class="flex items-center gap-2">
+              <div class="flex items-center gap-2 flex-wrap">
                 <button id="useLocalCamBtn" class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs sm:text-sm font-medium text-white transition">
                   <i data-lucide="video" class="w-4 h-4 text-emerald-400"></i>
                   <span>Coba Kamera Tablet</span>
@@ -228,7 +246,7 @@
     </main>
 
     <footer class="text-center text-[11px] text-zinc-500 py-2">
-      Koneksi video berjalan langsung antar perangkat (WebRTC P2P). Pastikan kedua perangkat terhubung ke internet atau Wi-Fi yang sama.
+      Koneksi video dan transfer foto berjalan langsung antar perangkat (WebRTC P2P).
     </footer>
   </div>
 
@@ -236,11 +254,10 @@
   <!-- VIEW 2: ANDROID TABLET — FULLSCREEN PHOTOBOOTH SCREEN     -->
   <!-- ========================================================= -->
   <div id="boothView" class="hidden fixed inset-0 bg-black flex flex-col overflow-hidden select-none">
-    <!-- Live Video Stage -->
     <div id="videoStage" class="relative flex-1 flex items-center justify-center bg-black overflow-hidden">
-      <video id="boothVideo" autoplay playsinline muted class="w-full h-full object-contain transition-transform duration-300 filter-none"></video>
+      <video id="boothVideo" autoplay playsinline muted class="w-full h-full object-contain transition-transform duration-300"></video>
 
-      <!-- Subtle Guide Frame (for Strip Mode) -->
+      <!-- Strip Progress HUD -->
       <div id="stripProgressHud" class="hidden absolute top-20 left-1/2 -translate-x-1/2 z-20 glass px-4 py-2 rounded-full flex items-center gap-2.5">
         <span class="text-xs font-semibold text-white">Sesi Strip</span>
         <div id="stripDots" class="flex items-center gap-1.5"></div>
@@ -254,7 +271,7 @@
       </div>
 
       <!-- Top Floating Bar -->
-      <div class="absolute top-0 inset-x-0 z-20 p-3 sm:p-4 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 via-black/30 to-transparent">
+      <div class="absolute top-0 inset-x-0 z-20 p-3 sm:p-4 flex items-center justify-between gap-2 bg-gradient-to-b from-black/80 via-black/35 to-transparent flex-wrap">
         <div class="flex items-center gap-2">
           <button id="backToLobbyBtn" class="glass px-3 py-2 rounded-full text-xs font-medium text-white hover:bg-white/20 transition flex items-center gap-1.5">
             <i data-lucide="arrow-left" class="w-4 h-4"></i>
@@ -266,7 +283,13 @@
           </span>
         </div>
 
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-1.5 sm:gap-2">
+          <!-- Flash / Torch Mode Button (3 States: off / on / capture) -->
+          <button id="flashModeBtn" title="Mode Flash LED iPhone" class="glass px-3 h-9 rounded-full flex items-center gap-1.5 text-xs font-medium text-zinc-200 hover:bg-white/20 transition">
+            <i id="flashModeIcon" data-lucide="zap-off" class="w-4 h-4 text-zinc-400"></i>
+            <span id="flashModeText">Flash: Mati</span>
+          </button>
+
           <button id="soundToggleBtn" title="Suara Countdown" class="glass w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition">
             <i data-lucide="volume-2" class="w-4 h-4"></i>
           </button>
@@ -275,7 +298,7 @@
           </button>
           <button id="remoteSwitchCamBtn" title="Tukar Kamera Depan/Belakang" class="glass px-3 h-9 rounded-full flex items-center gap-1.5 text-xs font-medium text-white hover:bg-white/20 transition">
             <i data-lucide="switch-camera" class="w-4 h-4"></i>
-            <span class="hidden sm:inline">Balik Kamera</span>
+            <span class="hidden sm:inline">Balik</span>
           </button>
           <button id="fullscreenBoothBtn" title="Layar Penuh" class="glass w-9 h-9 rounded-full flex items-center justify-center text-white hover:bg-white/20 transition">
             <i data-lucide="maximize-2" class="w-4 h-4"></i>
@@ -285,7 +308,6 @@
 
       <!-- Bottom Floating Control Bar -->
       <div class="absolute bottom-0 inset-x-0 z-20 p-3 sm:p-5 bg-gradient-to-t from-black/85 via-black/45 to-transparent flex flex-col gap-3">
-        <!-- Quick Options Row -->
         <div class="flex items-center justify-center gap-2 overflow-x-auto no-scrollbar pb-0.5">
           <!-- Mode Shot -->
           <div class="glass rounded-full p-1 flex items-center gap-0.5 shrink-0">
@@ -315,7 +337,6 @@
           </div>
         </div>
 
-        <!-- Shutter Action Row -->
         <div class="flex items-center justify-center gap-6 sm:gap-10">
           <button id="openGalleryBtn" class="glass w-12 h-12 rounded-2xl flex flex-col items-center justify-center text-white hover:bg-white/20 transition relative">
             <i data-lucide="images" class="w-5 h-5"></i>
@@ -342,7 +363,7 @@
   <div id="phoneView" class="hidden fixed inset-0 bg-black flex flex-col justify-between overflow-hidden select-none">
     <video id="phonePreviewVideo" autoplay playsinline muted class="absolute inset-0 w-full h-full object-cover"></video>
 
-    <!-- Phone Dim Overlay (Battery Saver) -->
+    <!-- Phone Dim Overlay -->
     <div id="phoneDimOverlay" class="hidden fixed inset-0 bg-black/95 z-40 flex flex-col items-center justify-center gap-3 p-6 text-center">
       <i data-lucide="moon" class="w-8 h-8 text-zinc-500"></i>
       <p class="text-sm text-zinc-300 font-medium">Layar diredupkan untuk hemat baterai</p>
@@ -350,12 +371,12 @@
       <p class="text-[11px] text-emerald-400 mt-2">Ketuk layar untuk membangunkan</p>
     </div>
 
-    <!-- Phone Start Gate (iOS Safari requires gesture) -->
+    <!-- Phone Start Gate -->
     <div id="phoneConnectGate" class="fixed inset-0 z-30 bg-zinc-950/95 flex flex-col items-center justify-center p-6 text-center">
       <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center shadow-2xl shadow-emerald-500/20 mb-5">
         <i data-lucide="camera" class="w-8 h-8 text-white"></i>
       </div>
-      <h2 class="text-xl font-bold text-white">Mode Kamera iPhone</h2>
+      <h2 class="text-xl font-bold text-white">Mode Kamera iPhone 15</h2>
       <p class="text-sm text-zinc-400 mt-2 max-w-xs leading-relaxed">
         Siap terhubung ke tablet Android di ruang:
       </p>
@@ -377,15 +398,21 @@
     </div>
 
     <!-- Phone Live Overlay Controls -->
-    <div class="relative z-10 p-4 flex items-center justify-between bg-gradient-to-b from-black/70 to-transparent">
+    <div class="relative z-10 p-4 flex items-center justify-between gap-2 bg-gradient-to-b from-black/75 to-transparent">
       <span id="phoneLiveBadge" class="glass px-3 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-2">
         <span id="phoneLiveDot" class="w-2 h-2 rounded-full bg-amber-400"></span>
         <span id="phoneLiveStatus">Menghubungkan...</span>
       </span>
-      <button id="phoneDimBtn" class="glass px-3 py-1.5 rounded-full text-xs font-medium text-zinc-200 flex items-center gap-1.5">
-        <i data-lucide="moon" class="w-3.5 h-3.5"></i>
-        <span>Redupkan</span>
-      </button>
+      <div class="flex items-center gap-2">
+        <button id="phoneFlashBtn" class="glass px-3 py-1.5 rounded-full text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+          <i id="phoneFlashIcon" data-lucide="zap-off" class="w-3.5 h-3.5 text-zinc-400"></i>
+          <span id="phoneFlashText">Mati</span>
+        </button>
+        <button id="phoneDimBtn" class="glass px-3 py-1.5 rounded-full text-xs font-medium text-zinc-200 flex items-center gap-1.5">
+          <i data-lucide="moon" class="w-3.5 h-3.5"></i>
+          <span>Redupkan</span>
+        </button>
+      </div>
     </div>
 
     <div class="relative z-10 p-5 flex items-center justify-around bg-gradient-to-t from-black/80 to-transparent">
@@ -404,33 +431,94 @@
   </div>
 
   <!-- ========================================================= -->
-  <!-- MODAL: PHOTO RESULT PREVIEW                               -->
+  <!-- VIEW 4: GUEST PHONE — DOWNLOAD PHOTO VIA QR (P2P)         -->
+  <!-- ========================================================= -->
+  <div id="downloadView" class="hidden min-h-screen bg-zinc-950 flex flex-col items-center justify-center p-5 text-center">
+    <div class="glass rounded-3xl p-6 max-w-md w-full flex flex-col items-center gap-4 shadow-2xl">
+      <div class="flex items-center gap-2.5">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
+          <i data-lucide="download" class="w-5 h-5 text-white"></i>
+        </div>
+        <h2 class="text-lg font-bold text-white">Unduh Foto Photobooth</h2>
+      </div>
+
+      <div id="dlLoadingState" class="py-10 flex flex-col items-center gap-3">
+        <div class="w-10 h-10 rounded-full border-4 border-emerald-500/30 border-t-emerald-400 animate-spin"></div>
+        <p id="dlStatusText" class="text-sm text-zinc-300 font-medium">Mengambil foto dari tablet...</p>
+      </div>
+
+      <div id="dlReadyState" class="hidden w-full flex flex-col items-center gap-4">
+        <div class="w-full bg-black/50 rounded-2xl p-2 flex items-center justify-center">
+          <img id="dlPhotoPreview" src="" alt="Hasil Foto Photobooth" class="max-h-[58vh] w-auto rounded-xl object-contain shadow-xl" />
+        </div>
+        <button id="dlSavePhotoBtn" class="w-full py-3.5 rounded-2xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition">
+          <i data-lucide="download" class="w-4 h-4"></i>
+          <span>Simpan Foto (PNG)</span>
+        </button>
+        <p class="text-[11px] text-zinc-400 leading-relaxed">
+          Pengguna iPhone: jika gambar terbuka di tab baru, <strong>tahan gambar</strong> lalu pilih <strong>Simpan ke Foto</strong>.
+        </p>
+      </div>
+
+      <div id="dlErrorState" class="hidden py-6 space-y-3">
+        <i data-lucide="wifi-off" class="w-10 h-10 text-rose-400 mx-auto"></i>
+        <p id="dlErrorMsg" class="text-sm text-rose-300">Foto tidak dapat diambil. Pastikan layar tablet masih terbuka dan terhubung ke internet.</p>
+        <button id="dlRetryBtn" class="px-5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white transition">Coba Lagi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- MODAL: PHOTO RESULT PREVIEW + QR DOWNLOAD                 -->
   <!-- ========================================================= -->
   <div id="resultModal" class="hidden fixed inset-0 z-[70] bg-black/90 backdrop-blur-md flex items-center justify-center p-4">
-    <div class="glass rounded-3xl p-4 sm:p-6 max-w-2xl w-full max-h-[92vh] flex flex-col items-center gap-4 shadow-2xl">
+    <div class="glass rounded-3xl p-4 sm:p-6 max-w-4xl w-full max-h-[92vh] flex flex-col gap-4 shadow-2xl overflow-y-auto">
       <div class="w-full flex items-center justify-between">
         <h3 class="text-base font-bold text-white flex items-center gap-2">
           <i data-lucide="sparkles" class="w-4 h-4 text-emerald-400"></i>
-          Hasil Foto
+          Hasil Foto &amp; QR Unduh
         </h3>
         <button id="closeResultBtn" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition">
           <i data-lucide="x" class="w-4 h-4"></i>
         </button>
       </div>
 
-      <div class="flex-1 min-h-0 flex items-center justify-center overflow-auto w-full bg-zinc-950/60 rounded-2xl p-2">
-        <img id="resultImage" src="" alt="Hasil Photobooth" class="max-h-[60vh] max-w-full rounded-xl shadow-2xl object-contain" />
-      </div>
+      <div class="grid grid-cols-1 md:grid-cols-12 gap-5 items-center">
+        <!-- Left: Photo Preview -->
+        <div class="md:col-span-7 flex items-center justify-center bg-zinc-950/70 rounded-2xl p-3 min-h-[240px]">
+          <img id="resultImage" src="" alt="Hasil Photobooth" class="max-h-[58vh] max-w-full rounded-xl shadow-2xl object-contain" />
+        </div>
 
-      <div class="w-full flex flex-wrap items-center justify-center gap-3">
-        <button id="downloadResultBtn" class="flex-1 min-w-[140px] py-3 px-5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-sm flex items-center justify-center gap-2 transition">
-          <i data-lucide="download" class="w-4 h-4"></i>
-          <span>Unduh PNG</span>
-        </button>
-        <button id="retakeBtn" class="flex-1 min-w-[140px] py-3 px-5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-sm flex items-center justify-center gap-2 border border-zinc-700 transition">
-          <i data-lucide="refresh-cw" class="w-4 h-4"></i>
-          <span>Foto Lagi</span>
-        </button>
+        <!-- Right: Download QR Code -->
+        <div class="md:col-span-5 flex flex-col items-center text-center gap-3.5 bg-zinc-900/60 border border-zinc-800 rounded-2xl p-5">
+          <div>
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider bg-emerald-500/15 text-emerald-300 border border-emerald-500/30 mb-1.5">
+              <i data-lucide="qr-code" class="w-3 h-3"></i>
+              Scan untuk Unduh
+            </span>
+            <p class="text-xs text-zinc-400" id="dlQrSubtitle">Transfer langsung dari tablet ke HP tamu (selama tab ini terbuka).</p>
+          </div>
+
+          <div class="qr-box w-[190px] h-[190px] sm:w-[210px] sm:h-[210px]">
+            <div id="downloadQrContainer" class="w-full h-full flex items-center justify-center"></div>
+          </div>
+
+          <button id="uploadCloudQrBtn" class="w-full py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs font-medium text-zinc-200 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="cloud-upload" class="w-3.5 h-3.5 text-sky-400"></i>
+            <span id="uploadCloudQrText">Buat QR Link Online (1 Jam)</span>
+          </button>
+
+          <div class="w-full grid grid-cols-2 gap-2 pt-1">
+            <button id="downloadResultBtn" class="py-2.5 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-zinc-950 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Simpan PNG</span>
+            </button>
+            <button id="retakeBtn" class="py-2.5 px-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white font-semibold text-xs flex items-center justify-center gap-1.5 border border-zinc-700 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+              <span>Foto Lagi</span>
+            </button>
+          </div>
+        </div>
       </div>
     </div>
   </div>
@@ -446,7 +534,7 @@
             <i data-lucide="images" class="w-4 h-4 text-emerald-400"></i>
             Galeri Sesi
           </h3>
-          <p class="text-xs text-zinc-400">Semua foto yang diambil selama sesi ini tersimpan sementara di browser.</p>
+          <p class="text-xs text-zinc-400">Semua foto sesi ini tersedia untuk diunduh atau ditampilkan QR unduhnya kembali.</p>
         </div>
         <button id="closeGalleryBtn" class="w-8 h-8 rounded-full bg-zinc-800 hover:bg-zinc-700 flex items-center justify-center text-zinc-300 transition">
           <i data-lucide="x" class="w-4 h-4"></i>
@@ -459,14 +547,12 @@
     </div>
   </div>
 
-  <!-- Hidden working canvas -->
   <canvas id="captureCanvas" class="hidden"></canvas>
 
   <script>
     (function () {
       'use strict';
 
-      // Safe localStorage wrapper
       function safeGet(key, fallback) {
         try { return localStorage.getItem(key) ?? fallback; } catch { return fallback; }
       }
@@ -474,9 +560,8 @@
         try { localStorage.setItem(key, val); } catch { /* ignore */ }
       }
 
-      // App State
       const state = {
-        mode: 'tablet', // 'tablet' | 'camera'
+        mode: 'tablet', // 'tablet' | 'camera' | 'download'
         roomId: '',
         peer: null,
         dataConn: null,
@@ -485,6 +570,7 @@
         remoteStream: null,
         usingLocalFallback: false,
         facingMode: 'environment',
+        flashMode: 'off', // 'off' | 'on' | 'capture'
         shotCount: 1,
         timerSeconds: 3,
         filter: 'none',
@@ -495,10 +581,11 @@
         eventTitle: safeGet('pb_event_title', 'SnapBridge Photobooth'),
         customBaseUrl: safeGet('pb_base_url', ''),
         gallery: [],
-        lastResultUrl: ''
+        activePhotoId: '',
+        lastResultUrl: '',
+        dlPhotoParam: ''
       };
 
-      // Filter CSS map (matches both preview and canvas)
       const FILTER_MAP = {
         none: 'none',
         warm: 'sepia(0.22) saturate(1.22) contrast(1.04) brightness(1.03)',
@@ -507,17 +594,20 @@
         vivid: 'saturate(1.38) contrast(1.08)'
       };
 
-      // Elements
+      const FLASH_META = {
+        off: { icon: 'zap-off', tabletLabel: 'Flash: Mati', phoneLabel: 'Mati', activeClass: 'text-zinc-400', btnBg: '' },
+        on: { icon: 'zap', tabletLabel: 'Flash: Nyala', phoneLabel: 'Nyala', activeClass: 'text-amber-400', btnBg: 'border-amber-400/60 bg-amber-500/20' },
+        capture: { icon: 'sparkles', tabletLabel: 'Flash: Potret', phoneLabel: 'Potret', activeClass: 'text-emerald-400', btnBg: 'border-emerald-400/60 bg-emerald-500/20' }
+      };
+
       const el = (id) => document.getElementById(id);
 
-      // Icons refresh
       function refreshIcons() {
         if (window.lucide && typeof window.lucide.createIcons === 'function') {
           window.lucide.createIcons();
         }
       }
 
-      // Toast helper
       let toastTimer = null;
       function showToast(msg) {
         const toast = el('toast');
@@ -531,7 +621,70 @@
         }, 2800);
       }
 
-      // Web Audio synthesized sounds (countdown beep + shutter)
+      // Flash UI Sync
+      function updateFlashUI() {
+        const meta = FLASH_META[state.flashMode] || FLASH_META.off;
+        const tBtn = el('flashModeBtn');
+        tBtn.className = `glass px-3 h-9 rounded-full flex items-center gap-1.5 text-xs font-medium text-white hover:bg-white/20 transition ${meta.btnBg}`;
+        tBtn.innerHTML = `<i data-lucide="${meta.icon}" class="w-4 h-4 ${meta.activeClass}"></i><span>${meta.tabletLabel}</span>`;
+
+        const pBtn = el('phoneFlashBtn');
+        pBtn.className = `glass px-3 py-1.5 rounded-full text-xs font-medium text-white flex items-center gap-1.5 ${meta.btnBg}`;
+        pBtn.innerHTML = `<i data-lucide="${meta.icon}" class="w-3.5 h-3.5 ${meta.activeClass}"></i><span>${meta.phoneLabel}</span>`;
+        refreshIcons();
+      }
+
+      // Hardware LED Torch Control (iOS Safari 17.4+ / Android Chrome)
+      async function applyTorch(enabled) {
+        if (!state.localStream) return false;
+        const track = state.localStream.getVideoTracks()[0];
+        if (!track) return false;
+        try {
+          const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : {};
+          if (caps && 'torch' in caps && !caps.torch) {
+            return false;
+          }
+          await track.applyConstraints({ advanced: [{ torch: !!enabled }] });
+          return true;
+        } catch {
+          return false;
+        }
+      }
+
+      async function applyFlashModeOnSender() {
+        if (state.flashMode === 'on') {
+          const ok = await applyTorch(true);
+          if (!ok) showToast('Lampu LED tidak tersedia di kamera/browser ini.');
+        } else {
+          await applyTorch(false);
+        }
+      }
+
+      function cycleFlashMode(notifyPeer = true) {
+        const order = ['off', 'on', 'capture'];
+        const nextIdx = (order.indexOf(state.flashMode) + 1) % order.length;
+        state.flashMode = order[nextIdx];
+        updateFlashUI();
+
+        if (state.mode === 'camera') {
+          applyFlashModeOnSender();
+        } else if (state.usingLocalFallback) {
+          applyFlashModeOnSender();
+        }
+
+        if (notifyPeer && state.dataConn && state.dataConn.open) {
+          state.dataConn.send({ type: 'set_flash_mode', mode: state.flashMode });
+        }
+
+        const desc = {
+          off: 'Flash dimatikan',
+          on: 'Flash LED terus menyala',
+          capture: 'Flash menyala saat memotret saja'
+        };
+        showToast(desc[state.flashMode]);
+      }
+
+      // Audio Synthesizer
       let audioCtx = null;
       function ensureAudio() {
         if (!state.soundEnabled) return null;
@@ -561,7 +714,6 @@
       function playShutterSound() {
         const ctx = ensureAudio();
         if (!ctx) return;
-        // White noise burst mimicking a crisp camera shutter
         const bufferSize = ctx.sampleRate * 0.09;
         const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
         const data = buffer.getChannelData(0);
@@ -584,7 +736,6 @@
         ov.classList.add('flash-active');
       }
 
-      // Copy helper with execCommand fallback
       function copyText(text) {
         if (navigator.clipboard && window.isSecureContext) {
           navigator.clipboard.writeText(text)
@@ -610,7 +761,6 @@
         document.body.removeChild(ta);
       }
 
-      // Room ID generator
       function generateRoomId() {
         const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
         let code = 'PB-';
@@ -620,47 +770,59 @@
         return code;
       }
 
-      // Build QR URL
-      function getShareUrl() {
+      function getBaseUrl() {
         let base = state.customBaseUrl.trim();
         if (!base) {
           base = window.location.href.split('?')[0].split('#')[0];
         }
+        return base;
+      }
+
+      function getCameraShareUrl() {
+        const base = getBaseUrl();
         const sep = base.includes('?') ? '&' : '?';
         return `${base}${sep}mode=camera&room=${encodeURIComponent(state.roomId)}`;
       }
 
-      function renderQR() {
-        const container = el('qrContainer');
-        container.innerHTML = '';
-        el('roomCodeDisplay').textContent = state.roomId;
-        const url = getShareUrl();
+      function getDownloadShareUrl(photoId) {
+        const base = getBaseUrl();
+        const sep = base.includes('?') ? '&' : '?';
+        return `${base}${sep}mode=download&room=${encodeURIComponent(state.roomId)}&photo=${encodeURIComponent(photoId)}`;
+      }
 
-        // Check if current URL is non-HTTPS (warn user for iPhone scan)
-        const isLocalPreview = !/^https:\/\//i.test(url) || url.includes('usercontent') || url.startsWith('blob:') || url.startsWith('file:');
-        if (isLocalPreview) {
-          el('hostingWarning').classList.remove('hidden');
-        } else {
-          el('hostingWarning').classList.add('hidden');
+      // Clean, high-contrast QR renderer helper
+      function drawCleanQR(containerEl, text, size) {
+        containerEl.innerHTML = '';
+        if (!window.QRCode) {
+          containerEl.innerHTML = '<p class="text-xs text-zinc-600 p-4">Library QR tidak termuat.</p>';
+          return;
         }
-
-        if (window.QRCode) {
-          new window.QRCode(container, {
-            text: url,
-            width: 200,
-            height: 200,
-            colorDark: '#09090b',
-            colorLight: '#ffffff',
-            correctLevel: window.QRCode.CorrectLevel.M
-          });
-        } else {
-          container.innerHTML = '<p class="text-xs text-zinc-600 p-4">Library QR tidak termuat.</p>';
+        new window.QRCode(containerEl, {
+          text: text,
+          width: size,
+          height: size,
+          colorDark: '#000000',
+          colorLight: '#ffffff',
+          correctLevel: window.QRCode.CorrectLevel.L
+        });
+        // Remove duplicate canvas if qrcodejs generated an img so CSS stays razor sharp
+        const img = containerEl.querySelector('img');
+        const canvas = containerEl.querySelector('canvas');
+        if (img && canvas) {
+          canvas.style.display = 'none';
         }
       }
 
+      function renderLobbyQR() {
+        el('roomCodeDisplay').textContent = state.roomId;
+        const url = getCameraShareUrl();
+        const isLocalPreview = !/^https:\/\//i.test(url) || url.includes('usercontent') || url.startsWith('blob:') || url.startsWith('file:');
+        el('hostingWarning').classList.toggle('hidden', !isLocalPreview);
+        drawCleanQR(el('qrContainer'), url, 240);
+      }
+
       function setLobbyStatus(color, text) {
-        const dot = el('lobbyStatusDot');
-        dot.className = `w-2 h-2 rounded-full ${color}`;
+        el('lobbyStatusDot').className = `w-2 h-2 rounded-full ${color}`;
         el('lobbyStatusText').textContent = text;
       }
 
@@ -686,11 +848,32 @@
         }
       }
 
+      // Send photo over PeerJS DataConnection in safe 48KB chunks
+      function sendPhotoChunked(conn, photoId, dataUrl) {
+        const chunkSize = 48000;
+        const total = Math.ceil(dataUrl.length / chunkSize);
+        conn.send({ type: 'photo_start', photoId, total });
+        let idx = 0;
+        const sendNext = () => {
+          if (!conn.open) return;
+          const start = idx * chunkSize;
+          const chunk = dataUrl.slice(start, start + chunkSize);
+          conn.send({ type: 'photo_chunk', photoId, index: idx, data: chunk });
+          idx++;
+          if (idx < total) {
+            setTimeout(sendNext, 8);
+          } else {
+            conn.send({ type: 'photo_end', photoId });
+          }
+        };
+        sendNext();
+      }
+
       // Initialize Tablet Host PeerJS
       function initTabletHost() {
         destroyPeer();
         state.roomId = generateRoomId();
-        renderQR();
+        renderLobbyQR();
         setLobbyStatus('bg-amber-400', 'Menyiapkan ruang...');
 
         if (!window.Peer) {
@@ -715,22 +898,37 @@
           });
 
           peer.on('connection', (conn) => {
-            state.dataConn = conn;
             conn.on('data', (data) => {
-              if (data && data.type === 'trigger_shutter') {
+              if (!data) return;
+              // Handle guest download QR request without hijacking the iPhone camera dataConn
+              if (data.type === 'get_photo' && data.photoId) {
+                const found = state.gallery.find((g) => String(g.id) === String(data.photoId));
+                if (found) {
+                  sendPhotoChunked(conn, found.id, found.url);
+                } else {
+                  conn.send({ type: 'photo_error', message: 'Foto tidak ditemukan di tablet.' });
+                }
+                return;
+              }
+              if (data.type === 'camera_hello') {
+                state.dataConn = conn;
+                conn.send({ type: 'set_flash_mode', mode: state.flashMode });
+                return;
+              }
+              if (data.type === 'trigger_shutter') {
+                state.dataConn = conn;
                 startCaptureSequence();
               }
-            });
-            conn.on('close', () => {
-              if (!state.usingLocalFallback && el('boothView').classList.contains('hidden') === false) {
-                showToast('Koneksi data dengan iPhone terputus.');
+              if (data.type === 'sync_flash_mode' && data.mode) {
+                state.flashMode = data.mode;
+                updateFlashUI();
               }
             });
           });
 
           peer.on('call', (call) => {
             setLobbyStatus('bg-sky-400', 'iPhone terhubung!');
-            call.answer(); // receive-only
+            call.answer();
             state.activeCall = call;
 
             call.on('stream', (remoteStream) => {
@@ -745,10 +943,6 @@
               if (!state.usingLocalFallback) {
                 exitBoothToLobby();
               }
-            });
-
-            call.on('error', () => {
-              showToast('Terjadi gangguan koneksi video.');
             });
           });
 
@@ -768,22 +962,25 @@
       function enterBoothView(stream, label) {
         const video = el('boothVideo');
         video.srcObject = stream;
-        video.play().catch(() => { /* autoplay guard */ });
+        video.play().catch(() => {});
         el('boothSourceLabel').textContent = label;
         el('tabletLobbyView').classList.add('hidden');
         el('phoneView').classList.add('hidden');
+        el('downloadView').classList.add('hidden');
         el('boothView').classList.remove('hidden');
         applyVideoVisuals();
+        updateFlashUI();
         refreshIcons();
       }
 
       function exitBoothToLobby() {
+        applyTorch(false);
         stopLocalStream();
         state.usingLocalFallback = false;
-        const video = el('boothVideo');
-        video.srcObject = null;
+        el('boothVideo').srcObject = null;
         el('boothView').classList.add('hidden');
         el('phoneView').classList.add('hidden');
+        el('downloadView').classList.add('hidden');
         el('tabletLobbyView').classList.remove('hidden');
         if (!state.peer || state.peer.destroyed) {
           initTabletHost();
@@ -799,7 +996,6 @@
         video.style.transform = state.mirror ? 'scaleX(-1)' : 'scaleX(1)';
       }
 
-      // Capture Sequence
       async function sleep(ms) {
         return new Promise((resolve) => setTimeout(resolve, ms));
       }
@@ -861,7 +1057,6 @@
         const title = (state.eventTitle || 'SnapBridge Photobooth').trim();
         const dateStr = new Date().toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
 
-        // Palette based on frame theme
         const isDark = state.frame === 'dark';
         const bg = isDark ? '#111113' : '#ffffff';
         const fg = isDark ? '#f4f4f5' : '#18181b';
@@ -881,16 +1076,13 @@
 
           ctx.fillStyle = fg;
           ctx.textAlign = 'center';
-          const titleSize = Math.round(footerH * 0.34);
-          ctx.font = `700 ${titleSize}px Inter, system-ui, sans-serif`;
+          ctx.font = `700 ${Math.round(footerH * 0.34)}px Inter, system-ui, sans-serif`;
           ctx.fillText(title, canvas.width / 2, fh + pad + footerH * 0.48);
 
           ctx.fillStyle = subFg;
-          const subSize = Math.round(footerH * 0.2);
-          ctx.font = `500 ${subSize}px Inter, system-ui, sans-serif`;
+          ctx.font = `500 ${Math.round(footerH * 0.2)}px Inter, system-ui, sans-serif`;
           ctx.fillText(dateStr, canvas.width / 2, fh + pad + footerH * 0.78);
         } else {
-          // Vertical photobooth strip (3 or 4 photos)
           const targetW = 720;
           const aspect = frames[0].height / frames[0].width;
           const photoW = targetW;
@@ -907,7 +1099,6 @@
 
           frames.forEach((frame, idx) => {
             const y = pad + idx * (photoH + gap);
-            // Cover crop
             const srcAspect = frame.width / frame.height;
             const dstAspect = photoW / photoH;
             let sx = 0, sy = 0, sw = frame.width, sh = frame.height;
@@ -935,6 +1126,24 @@
         return canvas.toDataURL('image/png');
       }
 
+      function openResultModal(photoItem) {
+        state.activePhotoId = photoItem.id;
+        state.lastResultUrl = photoItem.url;
+        el('resultImage').src = photoItem.url;
+        el('dlQrSubtitle').textContent = 'Transfer langsung dari tablet ke HP tamu (selama tab ini terbuka).';
+        el('uploadCloudQrText').textContent = 'Buat QR Link Online (1 Jam)';
+        el('uploadCloudQrBtn').disabled = false;
+
+        const dlUrl = photoItem.cloudUrl || getDownloadShareUrl(photoItem.id);
+        drawCleanQR(el('downloadQrContainer'), dlUrl, 190);
+        if (photoItem.cloudUrl) {
+          el('dlQrSubtitle').textContent = 'QR Link Online aktif selama ±1 jam (tetap bisa discan walau tablet ditutup).';
+          el('uploadCloudQrText').textContent = 'Link Online Aktif ✓';
+        }
+        el('resultModal').classList.remove('hidden');
+        refreshIcons();
+      }
+
       async function startCaptureSequence() {
         if (state.isCapturing) return;
         const video = el('boothVideo');
@@ -953,7 +1162,16 @@
             updateStripHud(i - 1, state.shotCount);
             await runCountdown(state.timerSeconds);
 
-            // Flash indicator on iPhone too if connected
+            // Turn on LED torch briefly before snapping when mode is 'capture'
+            if (state.flashMode === 'capture') {
+              if (state.usingLocalFallback) {
+                await applyTorch(true);
+              } else if (state.dataConn && state.dataConn.open) {
+                state.dataConn.send({ type: 'torch_on' });
+              }
+              await sleep(450); // allow camera auto-exposure to settle
+            }
+
             if (state.dataConn && state.dataConn.open) {
               state.dataConn.send({ type: 'captured' });
             }
@@ -963,27 +1181,68 @@
             frames.push(grabFrameCanvas());
             updateStripHud(i, state.shotCount);
 
+            // Turn off LED torch immediately after snapping when mode is 'capture'
+            if (state.flashMode === 'capture') {
+              if (state.usingLocalFallback) {
+                await applyTorch(false);
+              } else if (state.dataConn && state.dataConn.open) {
+                state.dataConn.send({ type: 'torch_off' });
+              }
+            }
+
             if (i < state.shotCount) {
               await sleep(750);
             }
           }
 
           const dataUrl = composeFinalImage(frames);
-          state.lastResultUrl = dataUrl;
-          state.gallery.unshift({
-            id: Date.now(),
+          const photoItem = {
+            id: String(Date.now()),
             url: dataUrl,
+            cloudUrl: '',
             time: new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })
-          });
+          };
+          state.gallery.unshift(photoItem);
           updateGalleryCounts();
-
-          el('resultImage').src = dataUrl;
-          el('resultModal').classList.remove('hidden');
+          openResultModal(photoItem);
         } finally {
           state.isCapturing = false;
           el('shutterBtn').disabled = false;
           el('shutterBtn').classList.remove('opacity-60');
           el('stripProgressHud').classList.add('hidden');
+        }
+      }
+
+      // Optional Cloud Upload to tmpfiles.org for persistent 1-hour QR link
+      async function uploadActivePhotoForCloudQR() {
+        const item = state.gallery.find((g) => g.id === state.activePhotoId);
+        if (!item) return;
+        const btn = el('uploadCloudQrBtn');
+        btn.disabled = true;
+        el('uploadCloudQrText').textContent = 'Mengunggah foto...';
+
+        try {
+          const res = await fetch(item.url);
+          const blob = await res.blob();
+          const formData = new FormData();
+          formData.append('file', blob, `photobooth-${item.id}.png`);
+          const upRes = await fetch('https://tmpfiles.org/api/v1/upload', { method: 'POST', body: formData });
+          const json = await upRes.json();
+          if (json && json.status === 'success' && json.data && json.data.url) {
+            // Convert tmpfiles viewer link to direct download link
+            const directUrl = json.data.url.replace('tmpfiles.org/', 'tmpfiles.org/dl/');
+            item.cloudUrl = directUrl;
+            drawCleanQR(el('downloadQrContainer'), directUrl, 190);
+            el('dlQrSubtitle').textContent = 'QR Link Online aktif selama ±1 jam (tetap bisa discan walau tablet ditutup).';
+            el('uploadCloudQrText').textContent = 'Link Online Aktif ✓';
+            showToast('QR Link Online berhasil dibuat!');
+          } else {
+            throw new Error('Respon server tidak valid');
+          }
+        } catch {
+          el('uploadCloudQrText').textContent = 'Gagal upload — gunakan QR P2P';
+          btn.disabled = false;
+          showToast('Tidak dapat mengunggah ke server online. Gunakan QR P2P di atas.');
         }
       }
 
@@ -1016,22 +1275,35 @@
           return;
         }
         grid.innerHTML = state.gallery.map((item) => `
-          <div class="group relative bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col">
+          <div class="bg-zinc-900 border border-zinc-800 rounded-2xl overflow-hidden flex flex-col">
             <img src="${item.url}" alt="Foto ${item.time}" class="w-full aspect-[3/4] object-contain bg-black/50 p-1" />
-            <div class="p-2 flex items-center justify-between gap-2 bg-zinc-900/95">
+            <div class="p-2 flex items-center justify-between gap-1.5 bg-zinc-900/95">
               <span class="text-[11px] text-zinc-400">${item.time}</span>
-              <button data-dl-id="${item.id}" class="dl-gallery-btn px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[11px] font-semibold transition">
-                Unduh
-              </button>
+              <div class="flex items-center gap-1">
+                <button data-qr-id="${item.id}" class="qr-gallery-btn px-2 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-[11px] font-semibold transition">
+                  QR
+                </button>
+                <button data-dl-id="${item.id}" class="dl-gallery-btn px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 text-emerald-300 text-[11px] font-semibold transition">
+                  Unduh
+                </button>
+              </div>
             </div>
           </div>
         `).join('');
 
         grid.querySelectorAll('.dl-gallery-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            const id = Number(btn.dataset.dlId);
-            const found = state.gallery.find((g) => g.id === id);
+            const found = state.gallery.find((g) => g.id === btn.dataset.dlId);
             if (found) downloadDataUrl(found.url);
+          });
+        });
+        grid.querySelectorAll('.qr-gallery-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const found = state.gallery.find((g) => g.id === btn.dataset.qrId);
+            if (found) {
+              el('galleryModal').classList.add('hidden');
+              openResultModal(found);
+            }
           });
         });
         refreshIcons();
@@ -1045,6 +1317,7 @@
         state.roomId = targetRoom || '';
         el('tabletLobbyView').classList.add('hidden');
         el('boothView').classList.add('hidden');
+        el('downloadView').classList.add('hidden');
         el('phoneView').classList.remove('hidden');
         el('phoneConnectGate').classList.remove('hidden');
         el('phoneErrorText').classList.add('hidden');
@@ -1056,6 +1329,7 @@
           el('phoneTargetRoomLabel').textContent = 'Masukkan Kode';
           el('manualRoomBox').classList.remove('hidden');
         }
+        updateFlashUI();
         refreshIcons();
       }
 
@@ -1074,12 +1348,12 @@
       }
 
       async function switchPhoneCamera() {
+        await applyTorch(false);
         state.facingMode = state.facingMode === 'environment' ? 'user' : 'environment';
         try {
           const newStream = await getCameraStream(state.facingMode);
           const newTrack = newStream.getVideoTracks()[0];
 
-          // Replace track inside active WebRTC call without dropping connection
           if (state.activeCall && state.activeCall.peerConnection) {
             const sender = state.activeCall.peerConnection.getSenders().find((s) => s.track && s.track.kind === 'video');
             if (sender && newTrack) {
@@ -1093,7 +1367,10 @@
           pv.srcObject = newStream;
           pv.style.transform = state.facingMode === 'user' ? 'scaleX(-1)' : 'scaleX(1)';
           showToast(state.facingMode === 'user' ? 'Kamera Depan aktif' : 'Kamera Belakang aktif');
-        } catch (err) {
+          if (state.flashMode === 'on') {
+            applyFlashModeOnSender();
+          }
+        } catch {
           showToast('Gagal menukar kamera.');
         }
       }
@@ -1136,10 +1413,20 @@
           peer.on('open', () => {
             const conn = peer.connect(room, { reliable: true });
             state.dataConn = conn;
+            conn.on('open', () => {
+              conn.send({ type: 'camera_hello' });
+            });
             conn.on('data', (data) => {
               if (!data) return;
               if (data.type === 'switch_camera') switchPhoneCamera();
               if (data.type === 'captured') triggerFlash();
+              if (data.type === 'set_flash_mode' && data.mode) {
+                state.flashMode = data.mode;
+                updateFlashUI();
+                applyFlashModeOnSender();
+              }
+              if (data.type === 'torch_on') applyTorch(true);
+              if (data.type === 'torch_off') applyTorch(false);
             });
 
             const call = peer.call(room, stream);
@@ -1165,7 +1452,90 @@
         }
       }
 
-      // Fullscreen toggle
+      // =========================================================
+      // GUEST DOWNLOAD VIEW (?mode=download&room=...&photo=...)
+      // =========================================================
+      function openDownloadView(room, photoId) {
+        state.mode = 'download';
+        state.roomId = room;
+        state.dlPhotoParam = photoId;
+        el('tabletLobbyView').classList.add('hidden');
+        el('boothView').classList.add('hidden');
+        el('phoneView').classList.add('hidden');
+        el('downloadView').classList.remove('hidden');
+        el('dlLoadingState').classList.remove('hidden');
+        el('dlReadyState').classList.add('hidden');
+        el('dlErrorState').classList.add('hidden');
+        el('dlStatusText').textContent = 'Menghubungkan ke tablet...';
+        refreshIcons();
+
+        destroyPeer();
+        const chunks = [];
+        let received = 0;
+        let expected = 0;
+
+        try {
+          const peer = new window.Peer(undefined, {
+            debug: 0,
+            config: {
+              iceServers: [
+                { urls: 'stun:stun.l.google.com:19302' },
+                { urls: 'stun:stun1.l.google.com:19302' }
+              ]
+            }
+          });
+          state.peer = peer;
+
+          const timeout = setTimeout(() => {
+            if (!el('dlReadyState').classList.contains('hidden')) return;
+            el('dlLoadingState').classList.add('hidden');
+            el('dlErrorState').classList.remove('hidden');
+            el('dlErrorMsg').textContent = 'Waktu habis. Pastikan layar tablet masih terbuka dan terhubung internet.';
+          }, 15000);
+
+          peer.on('open', () => {
+            const conn = peer.connect(room, { reliable: true });
+            conn.on('open', () => {
+              el('dlStatusText').textContent = 'Mengunduh foto...';
+              conn.send({ type: 'get_photo', photoId });
+            });
+            conn.on('data', (data) => {
+              if (!data) return;
+              if (data.type === 'photo_error') {
+                clearTimeout(timeout);
+                el('dlLoadingState').classList.add('hidden');
+                el('dlErrorState').classList.remove('hidden');
+                el('dlErrorMsg').textContent = data.message || 'Foto tidak ditemukan.';
+              } else if (data.type === 'photo_start') {
+                expected = data.total;
+                chunks.length = expected;
+              } else if (data.type === 'photo_chunk') {
+                chunks[data.index] = data.data;
+                received++;
+                const pct = expected ? Math.round((received / expected) * 100) : 0;
+                el('dlStatusText').textContent = `Mengunduh foto... ${pct}%`;
+              } else if (data.type === 'photo_end') {
+                clearTimeout(timeout);
+                const fullUrl = chunks.join('');
+                state.lastResultUrl = fullUrl;
+                el('dlPhotoPreview').src = fullUrl;
+                el('dlLoadingState').classList.add('hidden');
+                el('dlReadyState').classList.remove('hidden');
+              }
+            });
+          });
+
+          peer.on('error', () => {
+            clearTimeout(timeout);
+            el('dlLoadingState').classList.add('hidden');
+            el('dlErrorState').classList.remove('hidden');
+          });
+        } catch {
+          el('dlLoadingState').classList.add('hidden');
+          el('dlErrorState').classList.remove('hidden');
+        }
+      }
+
       function toggleFullscreen() {
         if (!document.fullscreenElement) {
           document.documentElement.requestFullscreen?.().catch(() => {
@@ -1176,7 +1546,6 @@
         }
       }
 
-      // Wire Event Listeners
       function bindEvents() {
         el('eventTitleInput').value = state.eventTitle;
         el('baseUrlInput').value = state.customBaseUrl;
@@ -1189,11 +1558,11 @@
         el('applyUrlBtn').addEventListener('click', () => {
           state.customBaseUrl = el('baseUrlInput').value.trim();
           safeSet('pb_base_url', state.customBaseUrl);
-          renderQR();
+          renderLobbyQR();
           showToast('QR Code diperbarui!');
         });
 
-        el('copyLinkBtn').addEventListener('click', () => copyText(getShareUrl()));
+        el('copyLinkBtn').addEventListener('click', () => copyText(getCameraShareUrl()));
         el('newRoomBtn').addEventListener('click', () => {
           initTabletHost();
           showToast('Kode ruang baru dibuat!');
@@ -1201,22 +1570,37 @@
 
         el('useLocalCamBtn').addEventListener('click', async () => {
           try {
-            const stream = await getCameraStream('user');
+            const stream = await getCameraStream('environment');
             state.localStream = stream;
             state.usingLocalFallback = true;
-            state.mirror = true;
+            state.mirror = false;
             enterBoothView(stream, 'Kamera Tablet');
-          } catch (err) {
-            showToast('Tidak dapat membuka kamera tablet.');
+          } catch {
+            try {
+              const stream = await getCameraStream('user');
+              state.localStream = stream;
+              state.usingLocalFallback = true;
+              state.mirror = true;
+              enterBoothView(stream, 'Kamera Tablet');
+            } catch {
+              showToast('Tidak dapat membuka kamera tablet.');
+            }
           }
         });
 
         el('openPhoneModeBtn').addEventListener('click', () => openPhoneMode(''));
         el('fullscreenLobbyBtn').addEventListener('click', toggleFullscreen);
         el('fullscreenBoothBtn').addEventListener('click', toggleFullscreen);
-
         el('backToLobbyBtn').addEventListener('click', exitBoothToLobby);
         el('shutterBtn').addEventListener('click', startCaptureSequence);
+        el('flashModeBtn').addEventListener('click', () => cycleFlashMode(true));
+
+        el('phoneFlashBtn').addEventListener('click', () => {
+          cycleFlashMode(false);
+          if (state.dataConn && state.dataConn.open) {
+            state.dataConn.send({ type: 'sync_flash_mode', mode: state.flashMode });
+          }
+        });
 
         el('soundToggleBtn').addEventListener('click', () => {
           state.soundEnabled = !state.soundEnabled;
@@ -1234,8 +1618,7 @@
         el('remoteSwitchCamBtn').addEventListener('click', async () => {
           if (state.usingLocalFallback) {
             await switchPhoneCamera();
-            const video = el('boothVideo');
-            video.srcObject = state.localStream;
+            el('boothVideo').srcObject = state.localStream;
           } else if (state.dataConn && state.dataConn.open) {
             state.dataConn.send({ type: 'switch_camera' });
             showToast('Menukar kamera iPhone...');
@@ -1244,7 +1627,6 @@
           }
         });
 
-        // Shot mode buttons
         document.querySelectorAll('.shot-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.shotCount = Number(btn.dataset.shot);
@@ -1255,7 +1637,6 @@
           });
         });
 
-        // Timer buttons
         document.querySelectorAll('.timer-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.timerSeconds = Number(btn.dataset.timer);
@@ -1266,7 +1647,6 @@
           });
         });
 
-        // Filter buttons
         document.querySelectorAll('.filter-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.filter = btn.dataset.filter;
@@ -1278,7 +1658,6 @@
           });
         });
 
-        // Frame buttons
         document.querySelectorAll('.frame-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
             state.frame = btn.dataset.frame;
@@ -1289,14 +1668,13 @@
           });
         });
 
-        // Result modal
         el('closeResultBtn').addEventListener('click', () => el('resultModal').classList.add('hidden'));
         el('retakeBtn').addEventListener('click', () => el('resultModal').classList.add('hidden'));
         el('downloadResultBtn').addEventListener('click', () => {
           if (state.lastResultUrl) downloadDataUrl(state.lastResultUrl);
         });
+        el('uploadCloudQrBtn').addEventListener('click', uploadActivePhotoForCloudQR);
 
-        // Gallery modal
         const openGal = () => {
           renderGalleryModal();
           el('galleryModal').classList.remove('hidden');
@@ -1305,7 +1683,7 @@
         el('openGalleryFromLobbyBtn').addEventListener('click', openGal);
         el('closeGalleryBtn').addEventListener('click', () => el('galleryModal').classList.add('hidden'));
 
-        // Phone mode listeners
+        // Phone listeners
         el('startPhoneCamBtn').addEventListener('click', startPhoneConnection);
         el('phoneSwitchCamBtn').addEventListener('click', switchPhoneCamera);
         el('phoneRemoteShutterBtn').addEventListener('click', () => {
@@ -1319,6 +1697,7 @@
         el('phoneDimBtn').addEventListener('click', () => el('phoneDimOverlay').classList.remove('hidden'));
         el('phoneDimOverlay').addEventListener('click', () => el('phoneDimOverlay').classList.add('hidden'));
         el('phoneDisconnectBtn').addEventListener('click', () => {
+          applyTorch(false);
           destroyPeer();
           stopLocalStream();
           el('phonePreviewVideo').srcObject = null;
@@ -1326,7 +1705,12 @@
           showToast('Koneksi diputuskan.');
         });
 
-        // Keyboard shortcut (Space to capture in booth view)
+        // Guest download view listeners
+        el('dlSavePhotoBtn').addEventListener('click', () => {
+          if (state.lastResultUrl) downloadDataUrl(state.lastResultUrl);
+        });
+        el('dlRetryBtn').addEventListener('click', () => openDownloadView(state.roomId, state.dlPhotoParam));
+
         window.addEventListener('keydown', (e) => {
           if (e.code === 'Space' && !el('boothView').classList.contains('hidden') && el('resultModal').classList.contains('hidden') && el('galleryModal').classList.contains('hidden')) {
             e.preventDefault();
@@ -1335,7 +1719,6 @@
         });
       }
 
-      // Boot
       function init() {
         bindEvents();
         refreshIcons();
@@ -1343,9 +1726,12 @@
         const params = new URLSearchParams(window.location.search);
         const mode = params.get('mode');
         const room = params.get('room');
+        const photo = params.get('photo');
 
         if (mode === 'camera') {
           openPhoneMode(room ? room.toUpperCase() : '');
+        } else if (mode === 'download' && room && photo) {
+          openDownloadView(room.toUpperCase(), photo);
         } else {
           initTabletHost();
         }
