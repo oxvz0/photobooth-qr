@@ -6,7 +6,7 @@
   <title>SnapBridge Photobooth — Kamera iPhone &amp; Android ke Tablet</title>
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -858,32 +858,49 @@
       // FIXED: Keeps ONLY a single razor-sharp <canvas> inside container so nothing duplicates or overflows!
       function drawCleanQR(containerEl, text, size) {
         containerEl.innerHTML = '';
-        if (!window.QRCode) {
-          containerEl.innerHTML = '<p class="text-xs text-zinc-600 p-4">Library QR tidak termuat.</p>';
-          return;
+        if (window.QRCode) {
+          try {
+            new window.QRCode(containerEl, {
+              text: text,
+              width: size,
+              height: size,
+              colorDark: '#000000',
+              colorLight: '#ffffff',
+              correctLevel: window.QRCode.CorrectLevel.L
+            });
+            const img = containerEl.querySelector('img');
+            const canvas = containerEl.querySelector('canvas');
+            if (canvas) {
+              if (img) img.remove();
+              canvas.style.display = 'block';
+              canvas.style.width = '100%';
+              canvas.style.height = '100%';
+              canvas.style.maxWidth = '100%';
+              canvas.style.maxHeight = '100%';
+              return;
+            } else if (img) {
+              img.style.display = 'block';
+              img.style.width = '100%';
+              img.style.height = '100%';
+              return;
+            }
+          } catch {
+            containerEl.innerHTML = '';
+          }
         }
-        new window.QRCode(containerEl, {
-          text: text,
-          width: size,
-          height: size,
-          colorDark: '#000000',
-          colorLight: '#ffffff',
-          correctLevel: window.QRCode.CorrectLevel.L
-        });
-        const img = containerEl.querySelector('img');
-        const canvas = containerEl.querySelector('canvas');
-        if (canvas) {
-          if (img) img.remove(); // Remove duplicate img completely!
-          canvas.style.display = 'block';
-          canvas.style.width = '100%';
-          canvas.style.height = '100%';
-          canvas.style.maxWidth = '100%';
-          canvas.style.maxHeight = '100%';
-        } else if (img) {
-          img.style.display = 'block';
-          img.style.width = '100%';
-          img.style.height = '100%';
-        }
+        // Fallback: generate QR image directly (zero JS library dependency)
+        const qrImg = document.createElement('img');
+        qrImg.alt = 'QR Code';
+        qrImg.src = `https://api.qrserver.com/v1/create-qr-code/?size=${size}x${size}&ecc=L&margin=0&data=${encodeURIComponent(text)}`;
+        qrImg.style.display = 'block';
+        qrImg.style.width = '100%';
+        qrImg.style.height = '100%';
+        qrImg.style.objectFit = 'contain';
+        qrImg.style.imageRendering = 'pixelated';
+        qrImg.onerror = () => {
+          containerEl.innerHTML = '<div class="text-xs text-zinc-700 p-4 font-medium text-center">QR tidak dapat dimuat.<br/>Gunakan tombol salin link di bawah.</div>';
+        };
+        containerEl.appendChild(qrImg);
       }
 
       function renderLobbyQR() {
@@ -1878,6 +1895,7 @@
           openDownloadView(room.toUpperCase(), photo);
         } else {
           initTabletHost(false);
+          window.addEventListener('load', () => { renderLobbyQR(); });
         }
       }
 
